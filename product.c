@@ -1,4 +1,5 @@
 #include "store.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -16,6 +17,10 @@ Product *find_product(const char *pid){
 Product *create_product(const char *pid, const char *name)
 {
     	Product *new_product = (Product*)malloc(sizeof(Product));
+	if(new_product == NULL){
+		fprintf(stderr, "malloc failed\n");
+		exit(1);
+	}
     	strcpy(new_product -> id, pid);
     	strcpy(new_product -> name, name);
     	new_product -> price = -1;

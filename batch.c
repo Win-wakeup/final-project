@@ -4,6 +4,10 @@
 
 void append_batch(Product *p,int qty,int cost){
 	Batch *new_batch = (Batch*)malloc(sizeof(Batch));
+	if(new_batch == NULL){
+		fprintf(stderr, "malloc failed\n");
+		exit(1);
+	}
 	new_batch->id = next_batch_id++;
 	new_batch->rem = qty;
 	new_batch->cost = cost;
