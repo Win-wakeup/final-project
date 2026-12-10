@@ -34,7 +34,6 @@ typedef struct Promotion {
     int N;
     char B[20];
     int P;
-    struct Promotion *next;
 } Promotion;
 
 extern Product *products;

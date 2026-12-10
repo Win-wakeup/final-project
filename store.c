@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdbool.h>
 
 Product *products = NULL;
 Cart *carts = NULL;
@@ -100,24 +101,95 @@ void do_import(const char *file){
 }
 
 void do_cart(const char *cid){
-	(void)cid;
+	if(find_cart(cid)==NULL){
+		create_cart(cid);
+	}
+	printf("OK CART %s\n", cid);
 }
 
 void do_add(const char *cid, const char *pid, int qty){
-	(void)cid;
-	(void)pid;
-	(void)qty;
+	Cart *find = find_cart(cid);
+	if(find == NULL){
+		printf("ERR NO_CART\n");
+		return;
+	}
+	if(find_product(pid) == NULL){
+		printf("ERR NO_PRODUCT\n");
+		return;
+	}
+	int total = cart_add(find, pid, qty);
+	printf("OK ADD %s %s %d\n", cid, pid, total);
 }
 
 void do_checkout(const char *cid){
-	(void)cid;
+	Cart *find = find_cart(cid);
+	if(find == NULL){
+		printf("ERR NO_CART\n");
+		return;
+	}
+	CartItem *item = find -> head;
+	while(item != NULL){
+		Product *p = find_product(item->id);
+		if(p->price < 0){
+			printf("ERR NO_PRICE\n");
+			cart_close(find);
+			return;
+		}
+		if(product_stock(p) < item->quantity){
+			printf("ERR INSUFFICIENT %s\n", item->id);
+			cart_close(find);
+			return;
+		}
+		item = item -> next;
+	}
+	int total = 0,cost = 0;
+	bool promo_applies = false;
+	if(promo != NULL && cart_qty(find, promo->A) >= promo->N){
+		promo_applies = true;
+	}
+	printf("RECEIPT %s\n", cid);
+	item = find -> head;
+	while(item != NULL){
+		int percent=100;;
+		bool discount =false;
+		Product *p = find_product(item->id);
+		if(promo_applies && strcmp(item->id, promo -> B) == 0){
+			percent = promo->P;
+			discount = true;
+		}
+		int subtotal = (p -> price * item->quantity * percent + 50) / 100;
+		cost += take_fifo(p, item->quantity);
+		total += subtotal;
+		if(discount){
+			printf("  %s x%d @%d *%d%% = %d\n", p->id, item->quantity, p->price, percent, subtotal);
+		}
+		else{
+			printf("  %s x%d @%d = %d\n", p->id, item->quantity, p->price, subtotal);
+		}
+		item = item -> next;
+	}
+	printf("TOTAL %d\n", total);
+	printf("COST %d\n", cost);
+	printf("GIFT none\n");
+	printf("PROFIT %d\n", total-cost);
+	revenue += total;
+	cogs += cost;
+	cart_close(find);
 }
 
 void do_promo(const char *A, int N, const char *B, int P){
-	(void)A;
-	(void)N;
-	(void)B;
-	(void)P;
+	if(promo == NULL){
+		promo = (Promotion *)malloc(sizeof(Promotion));
+		if(promo == NULL){
+			fprintf(stderr, "malloc failed\n");
+			exit(1);
+		}
+	}
+	strcpy(promo -> A , A);
+	promo -> N = N;
+	strcpy(promo -> B , B);
+	promo -> P = P;
+	printf("OK PROMO\n");
 }
 
 void do_save(const char *file){
