@@ -1,0 +1,10 @@
+/inventory
+/checker
+/runs/
+*.o
+*.swp
+/product.c.save
+/state.txt
+/test_save.txt
+/copy.txt
+/empty.txt
