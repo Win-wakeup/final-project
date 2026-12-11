@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
+#include <limits.h>
 
 Product *products = NULL;
 Cart *carts = NULL;
@@ -168,12 +169,48 @@ void do_checkout(const char *cid){
 		}
 		item = item -> next;
 	}
+	int gift = 0,gift_spend = 0;
+	bool gift_find = false;
+	bool gift_give = false;
+	char min_id[20];
+	int min_profit = INT_MAX;
+	gift = total/1000;
 	printf("TOTAL %d\n", total);
 	printf("COST %d\n", cost);
-	printf("GIFT none\n");
-	printf("PROFIT %d\n", total-cost);
+	if(gift > 0){
+		while(gift > 0){
+			Product *gift_product = products;
+			gift_find = false;
+			min_profit = INT_MAX;
+			while(gift_product != NULL){
+				if(gift_product -> price >=0 && product_stock(gift_product) > 0 && gift_product ->price - gift_product -> head -> cost < min_profit){
+					min_profit = gift_product -> price - gift_product -> head -> cost;
+					strcpy(min_id, gift_product -> id);
+					gift_find = true;
+					gift_give = true;
+				}
+				gift_product = gift_product -> next;
+			}
+			if(gift_find == false){
+				if(gift_give == false){
+					printf("GIFT none\n");
+				}
+				printf("GIFT_SHORT %d\n", gift);
+				break;
+			}
+			int score = take_fifo(find_product(min_id),1);	
+			printf("GIFT %s @%d\n", min_id, score);
+			gift_spend += score;
+			gift--;
+		}
+	}
+	else{
+		printf("GIFT none\n");
+	}
+	printf("PROFIT %d\n", total-cost-gift_spend);
 	revenue += total;
 	cogs += cost;
+	gift_cost += gift_spend;
 	cart_close(find);
 }
 
