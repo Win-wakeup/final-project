@@ -230,9 +230,133 @@ void do_promo(const char *A, int N, const char *B, int P){
 }
 
 void do_save(const char *file){
-	(void)file;
+	FILE *old_file = fopen(file, "w");
+	Product *serch = products;
+	if(old_file == NULL){
+		printf("ERR FILE_OPEN\n");
+		return;
+	}
+	fprintf(old_file, "NEXT_BATCH %d\n", next_batch_id);
+	int product_count =0;
+	while(serch != NULL){
+		product_count++;
+		serch = serch -> next;
+	}
+	fprintf(old_file, "PRODUCTS %d\n", product_count);
+	serch = products;
+	while(serch != NULL){
+		fprintf(old_file , "%s %d\n", serch->id , serch-> price);\
+		fprintf(old_file , "%s\n", serch->name);
+		serch = serch -> next;
+	}
+	if(promo == NULL){
+		fprintf(old_file, "PROMO 0\n");
+	}
+	else{
+		fprintf(old_file, "PROMO 1\n");
+		fprintf(old_file, "%s %d %s %d\n", promo->A, promo->N, promo->B, promo->P);
+	}
+	fprintf(old_file, "TOTALS %d %d %d\n", revenue, cogs, gift_cost);
+	int batch_count = 0;
+	serch = products;
+	while(serch != NULL){
+		Batch *b = serch->head;
+		while(b != NULL){
+			if(b->rem > 0){
+				batch_count++;
+			}
+			b = b->next;
+		}
+		serch = serch->next;
+	}
+	fprintf(old_file, "BATCHES %d\n", batch_count);
+	serch = products;
+	while(serch != NULL){
+		Batch *b = serch->head;
+		while(b != NULL){
+			if(b->rem > 0){
+				fprintf(old_file, "%s %d %d %d\n", serch->id, b->id, b->rem, b->cost);
+			}
+			b = b->next;
+		}
+		serch = serch->next;
+	}
+	fclose(old_file);
+	printf("OK SAVE\n");
+}
+void do_load(const char *file){
+	FILE *load_file = fopen(file, "r");
+	if(load_file == NULL){
+		printf("ERR FILE_OPEN\n");
+		return;
+	}
+	free_products();
+	free_carts();
+	next_batch_id = 1;
+	revenue = 0;
+	cogs = 0;
+	gift_cost = 0;
+	free(promo);
+	promo = NULL;
+	char line[256];
+	int save_next_batch_id;
+	fgets(line, sizeof(line), load_file);
+	sscanf(line, "NEXT_BATCH %d", &save_next_batch_id);
+	
+	int product_count=0;
+	fgets(line, sizeof(line), load_file);
+	sscanf(line, "PRODUCTS %d", &product_count);
+	for(int i = 0; i < product_count; i++){
+		char pid[20];
+		int price = 0;
+		fgets(line, sizeof(line), load_file);
+		sscanf(line, "%19s %d", pid, &price);
+		fgets(line, sizeof(line), load_file);
+		size_t len = strlen(line);
+		while(len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r')){
+			line[--len] = '\0';
+		}
+		Product *p = create_product(pid, line);
+		p->price = price;
+	}
+	
+	int promo_flag = 0;
+	fgets(line, sizeof(line), load_file);
+	sscanf(line, "PROMO %d", &promo_flag);
+	if(promo_flag == 1){
+		promo = (Promotion *)malloc(sizeof(Promotion));
+		if(promo == NULL){
+			fprintf(stderr, "malloc failed\n");
+			exit(1);
+		}
+		fgets(line, sizeof(line), load_file);
+		sscanf(line, "%19s %d %19s %d", promo->A, &promo->N, promo->B, &promo->P);
+	}
+
+	fgets(line, sizeof(line), load_file);
+	sscanf(line, "TOTALS %d %d %d", &revenue, &cogs, &gift_cost);
+	
+	int batch_count = 0;
+	fgets(line, sizeof(line), load_file);
+	sscanf(line, "BATCHES %d", &batch_count);
+	for(int i = 0; i < batch_count; i++){
+		char pid[20];
+		int batch_id, qty, cost;
+		fgets(line, sizeof(line), load_file);
+		sscanf(line, "%19s %d %d %d", pid, &batch_id, &qty, &cost);
+		Product *p = find_product(pid);
+		next_batch_id = batch_id;
+		append_batch(p, qty, cost);
+	}
+	next_batch_id=save_next_batch_id;
+	fclose(load_file);
+	printf("OK LOAD\n");
 }
 
-void do_load(const char *file){
-	(void)file;
+void free_all(void){
+	free_products();
+	free_carts();
+	free(promo);
+	promo = NULL;
 }
+
